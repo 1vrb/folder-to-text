@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folder Structure Viewer</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --bg-secondary: #1a1a1a;
+      --bg-tertiary: #252525;
+      --text: #e4e4e4;
+      --text-secondary: #888888;
+      --text-muted: #555555;
+      --accent: #4a9eff;
+      --border: #2a2a2a;
+      --success: #2ecc71;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 24px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover {
+      opacity: 0.85;
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .path-display {
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-family: monospace;
+    }
+
+    .section {
+      margin-bottom: 32px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    pre {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .tree-block {
+      margin-bottom: 32px;
+    }
+
+    .file-block {
+      margin-bottom: 24px;
+    }
+
+    .file-header {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 10px 16px;
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .file-header .filename {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .file-header .file-meta {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .file-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    .file-content pre {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      margin: 0;
+    }
+
+    .binary-badge {
+      display: inline-block;
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      margin-left: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: var(--bg-tertiary);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: var(--success);
+      border-color: var(--success);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📁 Folder Structure Viewer</h1>
+  <div class="subtitle">Select a folder to generate a file tree and view all source code.</div>
+
+  <div class="controls">
+    <label for="folderInput" class="btn">Select Folder</label>
+    <input type="file" id="folderInput" webkitdirectory directory multiple>
+    <button class="btn btn-secondary" id="copyAllBtn" style="display:none;">Copy All</button>
+    <span class="path-display" id="pathDisplay"></span>
+  </div>
+
+  <div id="output"></div>
+
+  <script>
+    const folderInput = document.getElementById('folderInput');
+    const output = document.getElementById('output');
+    const pathDisplay = document.getElementById('pathDisplay');
+    const copyAllBtn = document.getElementById('copyAllBtn');
+
+    let lastOutputText = '';
+
+    folderInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+
+      const folderName = files[0].webkitRelativePath.split('/')[0];
+      pathDisplay.textContent = `${files.length} files in "${folderName}"`;
+
+      // Build tree structure
+      const tree = buildTree(files);
+      const treeAscii = renderTree(tree);
+
+      // Read file contents
+      const fileContents = await readFiles(files);
+
+      // Render
+      renderOutput(folderName, treeAscii, fileContents);
+    });
+
+    function buildTree(files) {
+      const root = {};
+
+      for (const file of files) {
+        const parts = file.webkitRelativePath.split('/');
+        let current = root;
+
+        for (let i = 0; i < parts.length; i++) {
+          const part = parts[i];
+          const isLast = i === parts.length - 1;
+
+          if (!current[part]) {
+            current[part] = isLast ? null : {};
+          }
+
+          if (!isLast) {
+            current = current[part];
+          }
+        }
+      }
+
+      return root;
+    }
+
+    function renderTree(tree, prefix = '', isLast = true, isRoot = true) {
+      const entries = Object.entries(tree);
+      if (entries.length === 0) return '';
+
+      let result = '';
+
+      entries.forEach(([name, children], index) => {
+        const isLastEntry = index === entries.length - 1;
+        const connector = isLastEntry ? '└── ' : '├── ';
+        const nextPrefix = prefix + (isLastEntry ? '    ' : '│   ');
+
+        if (isRoot) {
+          result += name + '/\n';
+          if (children !== null) {
+            result += renderTree(children, '', true, false);
+          }
+        } else {
+          result += prefix + connector + name + (children !== null ? '/' : '') + '\n';
+          if (children !== null) {
+            result += renderTree(children, nextPrefix, isLastEntry, false);
+          }
+        }
+      });
+
+      return result;
+    }
+
+    async function readFiles(files) {
+      const results = [];
+      const textExtensions = [
+        'js', 'ts', 'jsx', 'tsx', 'html', 'htm', 'css', 'scss', 'sass', 'less',
+        'json', 'xml', 'svg', 'md', 'txt', 'csv', 'py', 'rb', 'php', 'java',
+        'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'swift', 'kt', 'sql',
+        'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'yaml', 'yml', 'toml',
+        'ini', 'conf', 'config', 'log', 'vue', 'svelte', 'astro'
+      ];
+
+      for (const file of files) {
+        const path = file.webkitRelativePath;
+        const parts = path.split('/');
+        const name = parts[parts.length - 1];
+        const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+
+        const isText = textExtensions.includes(ext) || file.type.startsWith('text/') || file.type === 'application/json';
+
+        if (!isText) {
+          results.push({ path, name, content: null, size: file.size, isBinary: true });
+          continue;
+        }
+
+        try {
+          const text = await file.text();
+          results.push({ path, name, content: text, size: file.size, isBinary: false });
+        } catch (err) {
+          results.push({ path, name, content: `[Error reading file: ${err.message}]`, size: file.size, isBinary: false });
+        }
+      }
+
+      return results;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function renderOutput(folderName, treeAscii, files) {
+      let html = '';
+
+      // Tree section
+      html += `
+        <div class="tree-block">
+          <div class="section-title">Directory Structure</div>
+          <pre id="treePre">${escapeHtml(treeAscii)}</pre>
+        </div>
+      `;
+
+      // Files section
+      html += `<div class="section-title">Files (${files.length})</div>`;
+
+      for (const file of files) {
+        if (file.isBinary) {
+          html += `
+            <div class="file-block">
+              <div class="file-header">
+                <span><span class="filename">${escapeHtml(file.name)}</span><span class="binary-badge">Binary / Skipped</span></span>
+                <span class="file-meta">${escapeHtml(file.path)} • ${formatBytes(file.size)}</span>
+              </div>
+              <div class="file-content">
+                <pre style="color:var(--text-muted); font-style:italic;">[Binary file — contents not displayed]</pre>
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="file-block">
+              <div class="file-header">
+                <span class="filename">${escapeHtml(file.name)}</span>
+                <span class="file-meta">${escapeHtml(file.path)} • ${formatBytes(file.size)}</span>
+              </div>
+              <div class="file-content">
+                <pre><code>${escapeHtml(file.content)}</code></pre>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      output.innerHTML = html;
+      copyAllBtn.style.display = 'inline-block';
+
+      // Store raw text for copy, wrapping everything in markdown code blocks
+      let rawText = `Directory Structure:\n\n\`\`\`text\n${folderName}/\n${treeAscii}\`\`\`\n\n`;
+      rawText += `Files:\n\n`;
+      for (const file of files) {
+        rawText += `--- ${file.path} ---\n`;
+        if (file.isBinary) {
+          rawText += `[Binary file]\n`;
+        } else {
+          const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+          // Prevent markdown breakage if the file itself has triple backticks
+          const backticks = file.content.includes('```') ? '````' : '```';
+          rawText += `${backticks}${ext}\n${file.content}\n${backticks}\n`;
+        }
+        rawText += `\n`;
+      }
+      lastOutputText = rawText;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    copyAllBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(lastOutputText);
+        copyAllBtn.textContent = 'Copied!';
+        copyAllBtn.classList.add('copied');
+        setTimeout(() => {
+          copyAllBtn.textContent = 'Copy All';
+          copyAllBtn.classList.remove('copied');
+        }, 2000);
+      } catch (err) {
+        alert('Failed to copy. Your browser may not support clipboard access.');
+      }
+    });
+  </script>
+
+</body>
+</html>
